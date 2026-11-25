@@ -10,6 +10,7 @@ import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import com.cfkiatong.springbootbankingapp.exception.ForbiddenException;
 import com.cfkiatong.springbootbankingapp.exception.business.AccountNotFoundException;
 import com.cfkiatong.springbootbankingapp.exception.business.InsufficientBalanceException;
+import com.cfkiatong.springbootbankingapp.exception.business.SelfTransferException;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.TransactionRepository;
 import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
@@ -90,12 +91,17 @@ public class TransactionService {
 
                 break;
             case TRANSFER:
+                if(transactionRequest.targetAccountId().equals(account.getId())) {
+                    throw new SelfTransferException();
+                }
+
                 withdraw.accept(transactionRequest.amount());
 
                 Account targetAccount =
                         accountRepository.findById(transactionRequest.targetAccountId())
                                 .orElseThrow(() -> new AccountNotFoundException(transactionRequest.targetAccountId()));
                 targetAccId = targetAccount.getId();
+
                 targetBalanceBefore = targetAccount.getBalance();
 
                 depositTo.accept(targetAccount);
