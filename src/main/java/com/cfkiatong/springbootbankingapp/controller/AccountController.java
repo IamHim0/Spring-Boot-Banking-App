@@ -73,10 +73,6 @@ public class AccountController {
     public ResponseEntity<BalanceResponse> makeTransaction(
             @AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId,
             @Valid @RequestBody TransactionRequest transactionRequest) {
-        if (transactionRequest.type() == TransactionType.TRANSFER && transactionRequest.targetAccountId() == null) {
-            throw new NoTargetAccountException();
-        }
-
         BalanceResponse transactionResponse = transactionService.makeTransaction(UUID.fromString(userDetails.getUsername()), accountId, transactionRequest);
 
         return ResponseEntity.ok(transactionResponse);

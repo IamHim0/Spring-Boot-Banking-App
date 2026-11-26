@@ -46,10 +46,6 @@ public class UserEntityController {
 
     @PatchMapping("/me")
     public ResponseEntity<UserResponse> updateUser(@AuthenticationPrincipal UserDetails userDetails, @RequestBody UpdateUserRequest updateUserRequest) {
-        if (updateUserRequest.newUsername() == null && updateUserRequest.newPassword() == null && updateUserRequest.newEmail() == null && updateUserRequest.newFirstname() == null && updateUserRequest.newLastname() == null) {
-            throw new NoFieldUpdatedException();
-        }
-
         return ResponseEntity.ok(userEntityService.updateUser(UUID.fromString(userDetails.getUsername()), updateUserRequest));
     }
 

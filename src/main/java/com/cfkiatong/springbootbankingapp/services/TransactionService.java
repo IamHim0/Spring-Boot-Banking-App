@@ -10,6 +10,7 @@ import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import com.cfkiatong.springbootbankingapp.exception.ForbiddenException;
 import com.cfkiatong.springbootbankingapp.exception.business.AccountNotFoundException;
 import com.cfkiatong.springbootbankingapp.exception.business.InsufficientBalanceException;
+import com.cfkiatong.springbootbankingapp.exception.business.NoTargetAccountException;
 import com.cfkiatong.springbootbankingapp.exception.business.SelfTransferException;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.TransactionRepository;
@@ -59,6 +60,10 @@ public class TransactionService {
 
     @Transactional
     public BalanceResponse makeTransaction(UUID ownerId, UUID accountId, TransactionRequest transactionRequest) {
+        if (transactionRequest.type() == TransactionType.TRANSFER && transactionRequest.targetAccountId() == null) {
+            throw new NoTargetAccountException();
+        }
+
         TransactionType type = transactionRequest.type();
 
         Account account = findAndValidateAccount(ownerId, accountId);
