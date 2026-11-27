@@ -22,8 +22,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 @Service
 public class TransactionService {
@@ -136,7 +138,7 @@ public class TransactionService {
 
         List<Account> accounts = user.getAccounts();
 
-        List<UUID> accountIds = accounts.stream().map(Account::getId).toList();
+        Set<UUID> accountIds = accounts.stream().map(Account::getId).collect(Collectors.toSet());
 
         List<Transaction> transactions = new ArrayList<>();
 
@@ -144,12 +146,9 @@ public class TransactionService {
             transactions.addAll(getAccountTransactions(accountId));
         }
 
-
-//        return transactions.stream().distinct().map(mapper::mapToTransactionDTO).toList();
-
         return transactions.stream()
                 .distinct()
-                .map(t -> mapper.mapToUserTransactionDTO(t, accountIds))
+                .map(t -> mapper.mapToTransactionDTO(t, accountIds))
                 .toList();
     }
 
@@ -166,7 +165,10 @@ public class TransactionService {
         List<Transaction> transactions = transactionRepository.findBySourceAccount(accountId);
         transactions.addAll(transactionRepository.findByTargetAccount(accountId));
 
-        return transactions.stream().map(mapper::mapToTransactionDTO).toList();
+        return transactions.stream()
+                .distinct()
+                .map(t -> mapper.mapToTransactionDTO(t, Set.of(accountId)))
+                .toList();
     }
 
 }

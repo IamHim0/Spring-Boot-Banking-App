@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -36,20 +37,7 @@ public class Mapper {
         return new BalanceResponse(account.getBalance());
     }
 
-    public TransactionResponse mapToTransactionDTO(Transaction transaction) {
-        return new TransactionResponse(
-                transaction.getTimestamp(),
-                transaction.getTransactionId(),
-                transaction.getType(),
-                transaction.getSourceAccount(),
-                transaction.getTargetAccount(),
-                transaction.getTransactionAmount(),
-                transaction.getSourceBalanceBefore(),
-                transaction.getSourceBalanceAfter()
-        );
-    }
-
-    public TransactionResponse mapToUserTransactionDTO(Transaction transaction, List accountIds) {
+    public TransactionResponse mapToTransactionDTO(Transaction transaction, Set accountIds) {
         boolean viewerIsSource = accountIds.contains(transaction.getSourceAccount());
 
         return new TransactionResponse(
@@ -61,6 +49,20 @@ public class Mapper {
                 transaction.getTransactionAmount(),
                 viewerIsSource ? transaction.getSourceBalanceBefore(): transaction.getTargetBalanceBefore(),
                 viewerIsSource ? transaction.getSourceBalanceAfter(): transaction.getTargetBalanceAfter()
+        );
+    }
+
+    public TransactionResponse mapToAdminTransactionDTO(Transaction transaction) {
+
+        return new TransactionResponse(
+                transaction.getTimestamp(),
+                transaction.getTransactionId(),
+                transaction.getType(),
+                transaction.getSourceAccount(),
+                transaction.getTargetAccount(),
+                transaction.getTransactionAmount(),
+                transaction.getSourceBalanceBefore(),
+                transaction.getSourceBalanceAfter()
         );
     }
 

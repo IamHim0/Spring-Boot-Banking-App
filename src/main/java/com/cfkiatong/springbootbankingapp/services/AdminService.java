@@ -60,7 +60,7 @@ public class AdminService {
     }
 
     public List<TransactionResponse> getAllTransactions() {
-        return transactionRepository.findAll().stream().map(mapper::mapToTransactionDTO).toList();
+        return transactionRepository.findAll().stream().map(mapper::mapToAdminTransactionDTO).toList();
     }
 
     public UserResponse getUser(String username) {
@@ -72,7 +72,7 @@ public class AdminService {
     }
 
     public TransactionResponse getTransaction(UUID transactionId) {
-        return mapper.mapToTransactionDTO(transactionRepository.findById(transactionId).orElseThrow());
+        return mapper.mapToAdminTransactionDTO(transactionRepository.findById(transactionId).orElseThrow());
     }
 
     public UserResponse updateUserStatus(String username, UpdateUserStatusRequest updateUserStatusRequest) {
