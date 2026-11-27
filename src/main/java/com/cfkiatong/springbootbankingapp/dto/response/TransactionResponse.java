@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record TransactionResponse(LocalDateTime timestamp, UUID transactionId, TransactionType type, UUID sourceAccount,
-                                  UUID targetAccount, BigDecimal transactionAmount, BigDecimal sourceBalanceBefore,
-                                  BigDecimal sourceBalanceAfter) {
+                                  UUID targetAccount, BigDecimal transactionAmount, BigDecimal viewerBalanceBefore,
+                                  BigDecimal viewerBalanceAfter) {
 
 }

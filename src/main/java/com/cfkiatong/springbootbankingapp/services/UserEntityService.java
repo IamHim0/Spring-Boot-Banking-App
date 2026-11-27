@@ -41,6 +41,7 @@ public class UserEntityService {
         return userEntityRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
     }
 
+
     public UserResponse createUser(CreateUserRequest createUserRequest) {
 
         if (userEntityRepository.existsByUsername(createUserRequest.username())) {

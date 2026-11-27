@@ -144,7 +144,13 @@ public class TransactionService {
             transactions.addAll(getAccountTransactions(accountId));
         }
 
-        return transactions.stream().distinct().map(mapper::mapToTransactionDTO).toList();
+
+//        return transactions.stream().distinct().map(mapper::mapToTransactionDTO).toList();
+
+        return transactions.stream()
+                .distinct()
+                .map(t -> mapper.mapToUserTransactionDTO(t, accountIds))
+                .toList();
     }
 
     private List<Transaction> getAccountTransactions(UUID accountId) {
