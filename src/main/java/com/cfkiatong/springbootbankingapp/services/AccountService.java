@@ -29,11 +29,11 @@ public class AccountService {
         this.mapper = mapper;
     }
 
-    private Account findAndValidateAccount(UUID ownerId, UUID accountId) {
+    public Account findAndValidateAccount(UUID ownerId, UUID accountId) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
 
         if (!account.getAccountOwner().getUserId().equals(ownerId)) {
-            throw new ForbiddenException();
+            throw new AccountNotFoundException(accountId);
         }
         return account;
     }

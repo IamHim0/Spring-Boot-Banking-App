@@ -13,6 +13,7 @@ import com.cfkiatong.springbootbankingapp.exception.business.InsufficientBalance
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.TransactionRepository;
 import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
+import com.cfkiatong.springbootbankingapp.services.AccountService;
 import com.cfkiatong.springbootbankingapp.services.TransactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,8 @@ class TransactionServiceTest {
 
     private TransactionService transactionService;
 
+    private AccountService accountService;
+
     private UUID ownerId;
     private UUID accountId;
     private Account account;
@@ -53,7 +56,8 @@ class TransactionServiceTest {
                 userEntityRepository,
                 accountRepository,
                 transactionRepository,
-                mapper
+                mapper,
+                accountService
         );
 
         //ARRANGE

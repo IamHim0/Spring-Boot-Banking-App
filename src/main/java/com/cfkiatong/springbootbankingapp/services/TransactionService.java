@@ -34,28 +34,23 @@ public class TransactionService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final Mapper mapper;
+    private final AccountService accountService;
 
     public TransactionService(UserEntityRepository userEntityRepository,
                               AccountRepository accountRepository,
                               TransactionRepository transactionRepository,
-                              Mapper mapper) {
+                              Mapper mapper,
+                              AccountService accountService) {
         this.userEntityRepository = userEntityRepository;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.mapper = mapper;
+        this.accountService = accountService;
     }
 
-    private Account findAndValidateAccount(UUID ownerId, UUID accountId) {
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
-
-        if (!account.getAccountOwner().getUserId().equals(ownerId)) {
-            throw new ForbiddenException();
-        }
-        return account;
-    }
 
     public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
-        Account account = findAndValidateAccount(ownerId, accountId);
+        Account account = accountService.findAndValidateAccount(ownerId, accountId);
 
         return mapper.mapToBalanceResponse(account);
     }
@@ -68,7 +63,7 @@ public class TransactionService {
 
         TransactionType type = transactionRequest.type();
 
-        Account account = findAndValidateAccount(ownerId, accountId);
+        Account account = accountService.findAndValidateAccount(ownerId, accountId);
         UUID targetAccId = null;
 
         BigDecimal sourceBalanceBefore = account.getBalance();
@@ -160,7 +155,7 @@ public class TransactionService {
     }
 
     public List<TransactionResponse> getAccountTransactions(UUID ownerId, UUID accountId) {
-        Account account = findAndValidateAccount(ownerId, accountId);
+        Account account = accountService.findAndValidateAccount(ownerId, accountId);
 
         List<Transaction> transactions = transactionRepository.findBySourceAccount(accountId);
         transactions.addAll(transactionRepository.findByTargetAccount(accountId));
