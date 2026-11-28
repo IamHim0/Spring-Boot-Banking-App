@@ -3,10 +3,7 @@ package com.cfkiatong.springbootbankingapp.controller;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateRolesRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserStatusRequest;
-import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.TransactionResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.UserResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.UserRolesResponse;
+import com.cfkiatong.springbootbankingapp.dto.response.*;
 import com.cfkiatong.springbootbankingapp.services.AdminService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,7 +35,7 @@ public class AdminController {
     }
 
     @GetMapping("/transactions")
-    public ResponseEntity<List<TransactionResponse>> getAllTransactions() {
+    public ResponseEntity<List<AdminTransactionResponse>> getAllTransactions() {
         return ResponseEntity.ok(adminService.getAllTransactions());
     }
 
@@ -53,7 +50,7 @@ public class AdminController {
     }
 
     @GetMapping("/transactions/{transactionId}")
-    public ResponseEntity<TransactionResponse> getTransaction(@PathVariable UUID transactionId) {
+    public ResponseEntity<AdminTransactionResponse> getTransaction(@PathVariable UUID transactionId) {
         return ResponseEntity.ok(adminService.getTransaction(transactionId));
     }
 

@@ -6,10 +6,7 @@ import com.cfkiatong.springbootbankingapp.dto.TransactionType;
 import com.cfkiatong.springbootbankingapp.dto.UserStatus;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateRolesRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserStatusRequest;
-import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.TransactionResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.UserResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.UserRolesResponse;
+import com.cfkiatong.springbootbankingapp.dto.response.*;
 import com.cfkiatong.springbootbankingapp.entity.Account;
 import com.cfkiatong.springbootbankingapp.entity.Transaction;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
@@ -229,8 +226,8 @@ public class AdminServiceTest {
     }
 
     @Test
-    void getTransaction_validTransactionId_returnTransactionResponse() {
-        TransactionResponse transactionResponse1 = new TransactionResponse(
+    void getTransaction_validTransactionId_returnAdminTransactionResponse() {
+        AdminTransactionResponse adminTransactionResponse1 = new AdminTransactionResponse(
                 transactionDate,
                 transaction1Id,
                 TransactionType.DEPOSIT,
@@ -238,14 +235,17 @@ public class AdminServiceTest {
                 null,
                 new BigDecimal("10000"),
                 new BigDecimal("0"),
-                new BigDecimal("10000")
+                new BigDecimal("10000"),
+                new BigDecimal("10000"),
+                new BigDecimal("0")
+
         );
 
         when(transactionRepository.findById(transaction1Id)).thenReturn(Optional.of(transaction1));
 
-        TransactionResponse result = adminService.getTransaction(transaction1Id);
+        AdminTransactionResponse result = adminService.getTransaction(transaction1Id);
 
-        assertEquals(transactionResponse1, result);
+        assertEquals(adminTransactionResponse1, result);
     }
 
     @Test

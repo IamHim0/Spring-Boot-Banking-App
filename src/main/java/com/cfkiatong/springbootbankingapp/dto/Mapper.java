@@ -52,15 +52,17 @@ public class Mapper {
         );
     }
 
-    public TransactionResponse mapToAdminTransactionDTO(Transaction transaction) {
+    public AdminTransactionResponse mapToAdminTransactionDTO(Transaction transaction) {
 
-        return new TransactionResponse(
+        return new AdminTransactionResponse(
                 transaction.getTimestamp(),
                 transaction.getTransactionId(),
                 transaction.getType(),
                 transaction.getSourceAccount(),
                 transaction.getTargetAccount(),
                 transaction.getTransactionAmount(),
+                transaction.getSourceBalanceBefore(),
+                transaction.getSourceBalanceAfter(),
                 transaction.getSourceBalanceBefore(),
                 transaction.getSourceBalanceAfter()
         );

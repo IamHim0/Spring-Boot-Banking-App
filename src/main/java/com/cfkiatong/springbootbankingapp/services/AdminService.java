@@ -5,10 +5,7 @@ import com.cfkiatong.springbootbankingapp.dto.Role;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateRolesRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserStatusRequest;
-import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.TransactionResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.UserResponse;
-import com.cfkiatong.springbootbankingapp.dto.response.UserRolesResponse;
+import com.cfkiatong.springbootbankingapp.dto.response.*;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import com.cfkiatong.springbootbankingapp.exception.business.UpdateUserRoleException;
 import com.cfkiatong.springbootbankingapp.exception.business.UpdateUserStatusException;
@@ -59,7 +56,7 @@ public class AdminService {
         return accountRepository.findAll().stream().map(mapper::mapToAccountResponse).toList();
     }
 
-    public List<TransactionResponse> getAllTransactions() {
+    public List<AdminTransactionResponse> getAllTransactions() {
         return transactionRepository.findAll().stream().map(mapper::mapToAdminTransactionDTO).toList();
     }
 
@@ -71,7 +68,7 @@ public class AdminService {
         return mapper.mapToAccountResponse(accountRepository.findById(accountId).orElseThrow());
     }
 
-    public TransactionResponse getTransaction(UUID transactionId) {
+    public AdminTransactionResponse getTransaction(UUID transactionId) {
         return mapper.mapToAdminTransactionDTO(transactionRepository.findById(transactionId).orElseThrow());
     }
 
