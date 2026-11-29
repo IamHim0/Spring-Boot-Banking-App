@@ -69,13 +69,21 @@ public class AccountController {
         return ResponseEntity.ok(balanceResponse);
     }
 
+//    @PostMapping("/{accountId}/transaction")
+//    public ResponseEntity<BalanceResponse> makeTransaction(
+//            @AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId,
+//            @Valid @RequestBody TransactionRequest transactionRequest) {
+//        BalanceResponse transactionResponse = transactionService.makeTransaction(UUID.fromString(userDetails.getUsername()), accountId, transactionRequest);
+//
+//        return ResponseEntity.ok(transactionResponse);
+//    }
+
     @PostMapping("/{accountId}/transaction")
-    public ResponseEntity<BalanceResponse> makeTransaction(
+    public ResponseEntity<TransactionResponse> makeTransaction(
             @AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId,
-            @Valid @RequestBody TransactionRequest transactionRequest) {
-        BalanceResponse transactionResponse = transactionService.makeTransaction(UUID.fromString(userDetails.getUsername()), accountId, transactionRequest);
+            @Valid @RequestBody TransactionRequest transactionRequest){
+        TransactionResponse transactionResponse = transactionService.makeTransaction(UUID.fromString(userDetails.getUsername()), accountId, transactionRequest);
 
-        return ResponseEntity.ok(transactionResponse);
+        return ResponseEntity.created(URI.create("api/v1/users/me/accounts/" + accountId.toString() + "/transaction/" + transactionResponse.transactionId())).body(transactionResponse);
     }
-
 }

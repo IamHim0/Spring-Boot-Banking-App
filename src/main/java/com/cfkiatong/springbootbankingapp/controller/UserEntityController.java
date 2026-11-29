@@ -12,6 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,7 +31,9 @@ public class UserEntityController {
 
     @PostMapping
     public ResponseEntity<UserResponse> createUser(@RequestBody CreateUserRequest createUserRequest) {
-        return ResponseEntity.ok(userEntityService.createUser(createUserRequest));
+        UserResponse userResponse = userEntityService.createUser(createUserRequest);
+
+        return ResponseEntity.created(URI.create("api/v1/users/me/" + userResponse.username())).body(userResponse);
     }
 
     @GetMapping("/me")

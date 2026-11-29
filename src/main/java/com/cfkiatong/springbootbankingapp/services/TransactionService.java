@@ -56,7 +56,7 @@ public class TransactionService {
     }
 
     @Transactional
-    public BalanceResponse makeTransaction(UUID ownerId, UUID accountId, TransactionRequest transactionRequest) {
+    public TransactionResponse makeTransaction(UUID ownerId, UUID accountId, TransactionRequest transactionRequest) {
         if (transactionRequest.type() == TransactionType.TRANSFER && transactionRequest.targetAccountId() == null) {
             throw new NoTargetAccountException();
         }
@@ -123,9 +123,10 @@ public class TransactionService {
                 targetBalanceBefore,
                 targetBalanceAfter);
 
-        transactionRepository.save(transaction);
+        Transaction savedTransaction = transactionRepository.save(transaction);
 
-        return mapper.mapToBalanceResponse(account);
+        return mapper.mapToTransactionDTO(savedTransaction);
+//        return mapper.mapToBalanceResponse(account);
     }
 
     public List<TransactionResponse> getUserTransactions(UUID ownerId) {
