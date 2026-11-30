@@ -8,13 +8,11 @@ import com.cfkiatong.springbootbankingapp.dto.*;
 import com.cfkiatong.springbootbankingapp.entity.Transaction;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import com.cfkiatong.springbootbankingapp.exception.ForbiddenException;
-import com.cfkiatong.springbootbankingapp.exception.business.AccountNotFoundException;
-import com.cfkiatong.springbootbankingapp.exception.business.InsufficientBalanceException;
-import com.cfkiatong.springbootbankingapp.exception.business.NoTargetAccountException;
-import com.cfkiatong.springbootbankingapp.exception.business.SelfTransferException;
+import com.cfkiatong.springbootbankingapp.exception.business.*;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.TransactionRepository;
 import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
+import jakarta.persistence.TransactionRequiredException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,7 +45,6 @@ public class TransactionService {
         this.mapper = mapper;
         this.accountService = accountService;
     }
-
 
     public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
         Account account = accountService.findAndValidateAccount(ownerId, accountId);
@@ -126,7 +123,16 @@ public class TransactionService {
         Transaction savedTransaction = transactionRepository.save(transaction);
 
         return mapper.mapToTransactionDTO(savedTransaction);
-//        return mapper.mapToBalanceResponse(account);
+    }
+
+    public TransactionResponse getAccountTransaction(UUID ownerId, UUID accountId, UUID transactionId) {
+        accountService.findAndValidateAccount(ownerId, accountId);
+
+        Transaction transaction = transactionRepository.findById(transactionId).
+                filter(t -> accountId.equals(t.getSourceAccount())|| accountId.equals(t.getTargetAccount())).
+                orElseThrow(() -> new TransactionNotFoundException(transactionId));
+
+        return mapper.mapToTransactionDTO(transaction);
     }
 
     public List<TransactionResponse> getUserTransactions(UUID ownerId) {
@@ -156,7 +162,7 @@ public class TransactionService {
     }
 
     public List<TransactionResponse> getAccountTransactions(UUID ownerId, UUID accountId) {
-        Account account = accountService.findAndValidateAccount(ownerId, accountId);
+        accountService.findAndValidateAccount(ownerId, accountId);
 
         List<Transaction> transactions = transactionRepository.findBySourceAccount(accountId);
         transactions.addAll(transactionRepository.findByTargetAccount(accountId));

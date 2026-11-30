@@ -1,12 +1,10 @@
 package com.cfkiatong.springbootbankingapp.controller;
 
-import com.cfkiatong.springbootbankingapp.dto.TransactionType;
 import com.cfkiatong.springbootbankingapp.dto.request.TransactionRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
 import com.cfkiatong.springbootbankingapp.dto.request.ChangeAccountOwnerRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.BalanceResponse;
 import com.cfkiatong.springbootbankingapp.dto.response.TransactionResponse;
-import com.cfkiatong.springbootbankingapp.exception.business.NoTargetAccountException;
 import com.cfkiatong.springbootbankingapp.services.AccountService;
 import com.cfkiatong.springbootbankingapp.services.TransactionService;
 import jakarta.validation.Valid;
@@ -45,6 +43,11 @@ public class AccountController {
         return ResponseEntity.ok(accountResponse);
     }
 
+    @GetMapping("/{accountId}/transactions/{transactionId}")
+    public ResponseEntity<TransactionResponse> getTransaction(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId, @PathVariable UUID transactionId) {
+        return ResponseEntity.ok(transactionService.getAccountTransaction(UUID.fromString(userDetails.getUsername()), accountId, transactionId));
+    }
+
     @GetMapping("/{accountId}/transactions")
     public ResponseEntity<List<TransactionResponse>> getAccountTransactions(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId) {
         return ResponseEntity.ok(transactionService.getAccountTransactions(UUID.fromString(userDetails.getUsername()), accountId));
@@ -69,16 +72,7 @@ public class AccountController {
         return ResponseEntity.ok(balanceResponse);
     }
 
-//    @PostMapping("/{accountId}/transaction")
-//    public ResponseEntity<BalanceResponse> makeTransaction(
-//            @AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId,
-//            @Valid @RequestBody TransactionRequest transactionRequest) {
-//        BalanceResponse transactionResponse = transactionService.makeTransaction(UUID.fromString(userDetails.getUsername()), accountId, transactionRequest);
-//
-//        return ResponseEntity.ok(transactionResponse);
-//    }
-
-    @PostMapping("/{accountId}/transaction")
+    @PostMapping("/{accountId}/transactions")
     public ResponseEntity<TransactionResponse> makeTransaction(
             @AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId,
             @Valid @RequestBody TransactionRequest transactionRequest){
