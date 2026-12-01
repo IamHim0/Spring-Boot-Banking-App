@@ -90,7 +90,7 @@ public class TransactionService {
 
                 break;
             case TRANSFER:
-                if(transactionRequest.targetAccountId().equals(account.getId())) {
+                if(transactionRequest.targetAccountId().equals(account.getId()) || accountId.equals(transactionRequest.targetAccountId())) {
                     throw new SelfTransferException();
                 }
 
