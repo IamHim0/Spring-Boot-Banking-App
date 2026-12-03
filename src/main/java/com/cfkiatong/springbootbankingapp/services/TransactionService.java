@@ -54,26 +54,43 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse makeTransaction(UUID ownerId, UUID accountId, TransactionRequest transactionRequest) {
-        if (transactionRequest.type() == TransactionType.TRANSFER && transactionRequest.targetAccountId() == null) {
-            throw new NoTargetAccountException();
-        }
-
         TransactionType type = transactionRequest.type();
 
-        Account account = accountService.findAndValidateAccount(ownerId, accountId);
-        UUID targetAccId = null;
+        Account source;
+        Account target = null;
 
-        BigDecimal sourceBalanceBefore = account.getBalance();
+
+        if (type == TransactionType.TRANSFER) {
+            if (transactionRequest.targetAccountId() == null) {
+                throw new NoTargetAccountException();
+            }
+
+            if(accountId.equals(transactionRequest.targetAccountId())) {
+                throw new SelfTransferException();
+            }
+
+            boolean sourceFirst = accountId.compareTo(transactionRequest.targetAccountId()) < 0;
+            Account first = lockAccount(sourceFirst? accountId : transactionRequest.targetAccountId() );
+            Account second = lockAccount(sourceFirst? transactionRequest.targetAccountId() : accountId);
+            source = sourceFirst? first : second;
+            target = sourceFirst? second : first;
+        } else {
+            source = lockAccount(accountId);
+        }
+
+        assertAccountOwner(ownerId, source);
+
+        BigDecimal sourceBalanceBefore = source.getBalance();
 
         BigDecimal targetBalanceBefore = null;
         BigDecimal targetBalanceAfter = null;
 
         Consumer<BigDecimal> withdraw = amount -> {
-            if (account.getBalance().compareTo(transactionRequest.amount()) < 0) {
+            if (source.getBalance().compareTo(transactionRequest.amount()) < 0) {
                 throw new InsufficientBalanceException();
             }
 
-            account.setBalance(account.getBalance().subtract(transactionRequest.amount()));
+            source.setBalance(source.getBalance().subtract(transactionRequest.amount()));
         };
 
         Consumer<Account> depositTo = (targetAccount) -> {
@@ -86,25 +103,16 @@ public class TransactionService {
 
                 break;
             case DEPOSIT:
-                depositTo.accept(account);
+                depositTo.accept(source);
 
                 break;
             case TRANSFER:
-                if(transactionRequest.targetAccountId().equals(account.getId()) || accountId.equals(transactionRequest.targetAccountId())) {
-                    throw new SelfTransferException();
-                }
-
                 withdraw.accept(transactionRequest.amount());
 
-                Account targetAccount =
-                        accountRepository.findById(transactionRequest.targetAccountId())
-                                .orElseThrow(() -> new AccountNotFoundException(transactionRequest.targetAccountId()));
-                targetAccId = targetAccount.getId();
+                targetBalanceBefore = target.getBalance();
 
-                targetBalanceBefore = targetAccount.getBalance();
-
-                depositTo.accept(targetAccount);
-                targetBalanceAfter = targetAccount.getBalance();
+                depositTo.accept(target);
+                targetBalanceAfter = target.getBalance();
 
                 break;
         }
@@ -112,11 +120,11 @@ public class TransactionService {
         Transaction transaction = new Transaction(
                 LocalDateTime.now(),
                 type,
-                account.getId(),
-                targetAccId,
+                source.getId(),
+                target != null? target.getId():null,
                 transactionRequest.amount(),
                 sourceBalanceBefore,
-                account.getBalance(),
+                source.getBalance(),
                 targetBalanceBefore,
                 targetBalanceAfter);
 
@@ -173,4 +181,14 @@ public class TransactionService {
                 .toList();
     }
 
+    private Account lockAccount(UUID accountId){
+        return accountRepository.findByIdForUpdate(accountId).
+                orElseThrow(() -> new AccountNotFoundException(accountId));
+    }
+
+    private void assertAccountOwner(UUID ownerId, Account account) {
+        if(!account.getAccountOwner().getUserId().equals(ownerId)) {
+            throw new AccountNotFoundException(account.getId());
+        }
+    }
 }

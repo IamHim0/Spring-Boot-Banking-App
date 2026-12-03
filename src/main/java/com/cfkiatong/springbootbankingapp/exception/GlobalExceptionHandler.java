@@ -4,9 +4,13 @@ import com.cfkiatong.springbootbankingapp.exception.business.BusinessException;
 import com.cfkiatong.springbootbankingapp.exception.errorbody.ApiError;
 import com.cfkiatong.springbootbankingapp.exception.errorbody.FieldValidationError;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -141,4 +145,27 @@ public class GlobalExceptionHandler {
                 null));
     }
 
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> handleOptimisticLock(ObjectOptimisticLockingFailureException ex, HttpServletRequest request) {
+        log.warn("Optimistic lock conflict on {}", request.getRequestURI(), ex);
+
+        HttpStatus status = HttpStatus.CONFLICT;
+        return ResponseEntity.status(status).body(buildApiError(status,
+                "The resource was modified by another request. Please retry.",
+                request.getRequestURI(),
+                null));
+    }
+
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> handlePessimisticLock(PessimisticLockingFailureException ex, HttpServletRequest request) {
+        log.warn("Pessimistic lock failure on {}", request.getRequestURI(), ex);
+
+        HttpStatus status = HttpStatus.CONFLICT;
+        return ResponseEntity.status(status).body(buildApiError(status,
+                "The account is temporarily busy. Please retry.",
+                request.getRequestURI(),
+                null));
+    }
 }
