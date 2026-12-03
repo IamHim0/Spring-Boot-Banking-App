@@ -46,20 +46,37 @@ public class GlobalExceptionHandler {
     //Handles validation errors from @Valid or @Validated
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> newHandleValidationExceptions(MethodArgumentNotValidException validationExceptions, HttpServletRequest request) {
-        List<FieldValidationError> validationErrors = new ArrayList<>();
+//        List<FieldValidationError> validationErrors = new ArrayList<>();
+//
+//        validationExceptions.getBindingResult().getAllErrors().forEach((error) -> {
+//
+//            FieldValidationError validationError = new FieldValidationError();
+//
+//            validationError.setField(((FieldError) error).getField());
+//            validationError.setMessage(error.getDefaultMessage());
+//            validationErrors.add(validationError);
+//        });
+//
+//        return ResponseEntity.badRequest().body(buildApiError(HttpStatus.BAD_REQUEST,
+//                validationExceptions.getMessage(),
+//                request.getRequestURI(),
+//                validationErrors));
 
-        validationExceptions.getBindingResult().getAllErrors().forEach((error) -> {
+        List<FieldValidationError> validationErrors = validationExceptions.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(fieldError -> {
+                    FieldValidationError error = new FieldValidationError();
+                    error.setField(fieldError.getField());
+                    error.setMessage(fieldError.getDefaultMessage());
+                    return error;
+                })
+                .toList();
 
-            FieldValidationError validationError = new FieldValidationError();
+        HttpStatus status = HttpStatus.BAD_REQUEST;
 
-            validationError.setField(((FieldError) error).getField());
-            validationError.setMessage(error.getDefaultMessage());
-            validationError.setRejectedValue(((FieldError) error).getRejectedValue());
-            validationErrors.add(validationError);
-        });
-
-        return ResponseEntity.badRequest().body(buildApiError(HttpStatus.BAD_REQUEST,
-                validationExceptions.getMessage(),
+        return ResponseEntity.status(status).body(buildApiError(status,
+                "Validation failed",
                 request.getRequestURI(),
                 validationErrors));
     }
@@ -137,7 +154,7 @@ public class GlobalExceptionHandler {
 
         HttpStatus status = HttpStatus.FORBIDDEN;
 
-        String message = "You are not authorized to perform this transaction";
+        String message = "You do not have permission to perform this action";
 
         return ResponseEntity.status(status).body(buildApiError(status,
                 message,
