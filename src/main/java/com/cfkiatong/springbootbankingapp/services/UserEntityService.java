@@ -6,6 +6,7 @@ import com.cfkiatong.springbootbankingapp.dto.Mapper;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.UserResponse;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
+import com.cfkiatong.springbootbankingapp.exception.business.NoFieldUpdatedException;
 import com.cfkiatong.springbootbankingapp.exception.business.UpdateUserStatusException;
 import com.cfkiatong.springbootbankingapp.exception.business.UserNotFoundException;
 import com.cfkiatong.springbootbankingapp.exception.business.UsernameUnavailableException;
@@ -39,6 +40,7 @@ public class UserEntityService {
     private UserEntity findUserEntity(String username) {
         return userEntityRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
     }
+
 
     public UserResponse createUser(CreateUserRequest createUserRequest) {
 
@@ -76,6 +78,10 @@ public class UserEntityService {
 
     @Transactional
     public UserResponse updateUser(UUID userId, UpdateUserRequest updateUserRequest) {
+        if (updateUserRequest.newUsername() == null && updateUserRequest.newPassword() == null && updateUserRequest.newEmail() == null && updateUserRequest.newFirstname() == null && updateUserRequest.newLastname() == null) {
+            throw new NoFieldUpdatedException();
+        }
+
         UserEntity userEntity = findUserEntity(userId);
 
         return applyUserUpdates(userEntity, updateUserRequest);

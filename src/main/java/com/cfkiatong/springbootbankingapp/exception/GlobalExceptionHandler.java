@@ -4,9 +4,13 @@ import com.cfkiatong.springbootbankingapp.exception.business.BusinessException;
 import com.cfkiatong.springbootbankingapp.exception.errorbody.ApiError;
 import com.cfkiatong.springbootbankingapp.exception.errorbody.FieldValidationError;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -42,20 +46,37 @@ public class GlobalExceptionHandler {
     //Handles validation errors from @Valid or @Validated
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> newHandleValidationExceptions(MethodArgumentNotValidException validationExceptions, HttpServletRequest request) {
-        List<FieldValidationError> validationErrors = new ArrayList<>();
+//        List<FieldValidationError> validationErrors = new ArrayList<>();
+//
+//        validationExceptions.getBindingResult().getAllErrors().forEach((error) -> {
+//
+//            FieldValidationError validationError = new FieldValidationError();
+//
+//            validationError.setField(((FieldError) error).getField());
+//            validationError.setMessage(error.getDefaultMessage());
+//            validationErrors.add(validationError);
+//        });
+//
+//        return ResponseEntity.badRequest().body(buildApiError(HttpStatus.BAD_REQUEST,
+//                validationExceptions.getMessage(),
+//                request.getRequestURI(),
+//                validationErrors));
 
-        validationExceptions.getBindingResult().getAllErrors().forEach((error) -> {
+        List<FieldValidationError> validationErrors = validationExceptions.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(fieldError -> {
+                    FieldValidationError error = new FieldValidationError();
+                    error.setField(fieldError.getField());
+                    error.setMessage(fieldError.getDefaultMessage());
+                    return error;
+                })
+                .toList();
 
-            FieldValidationError validationError = new FieldValidationError();
+        HttpStatus status = HttpStatus.BAD_REQUEST;
 
-            validationError.setField(((FieldError) error).getField());
-            validationError.setMessage(error.getDefaultMessage());
-            validationError.setRejectedValue(((FieldError) error).getRejectedValue());
-            validationErrors.add(validationError);
-        });
-
-        return ResponseEntity.badRequest().body(buildApiError(HttpStatus.BAD_REQUEST,
-                validationExceptions.getMessage(),
+        return ResponseEntity.status(status).body(buildApiError(status,
+                "Validation failed",
                 request.getRequestURI(),
                 validationErrors));
     }
@@ -133,7 +154,7 @@ public class GlobalExceptionHandler {
 
         HttpStatus status = HttpStatus.FORBIDDEN;
 
-        String message = "You are not authorized to perform this transaction";
+        String message = "You do not have permission to perform this action";
 
         return ResponseEntity.status(status).body(buildApiError(status,
                 message,
@@ -141,4 +162,27 @@ public class GlobalExceptionHandler {
                 null));
     }
 
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> handleOptimisticLock(ObjectOptimisticLockingFailureException ex, HttpServletRequest request) {
+        log.warn("Optimistic lock conflict on {}", request.getRequestURI(), ex);
+
+        HttpStatus status = HttpStatus.CONFLICT;
+        return ResponseEntity.status(status).body(buildApiError(status,
+                "The resource was modified by another request. Please retry.",
+                request.getRequestURI(),
+                null));
+    }
+
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> handlePessimisticLock(PessimisticLockingFailureException ex, HttpServletRequest request) {
+        log.warn("Pessimistic lock failure on {}", request.getRequestURI(), ex);
+
+        HttpStatus status = HttpStatus.CONFLICT;
+        return ResponseEntity.status(status).body(buildApiError(status,
+                "The account is temporarily busy. Please retry.",
+                request.getRequestURI(),
+                null));
+    }
 }

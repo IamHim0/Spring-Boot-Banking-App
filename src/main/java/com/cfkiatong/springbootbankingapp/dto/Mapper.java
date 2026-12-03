@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @Component
 public class Mapper {
@@ -35,7 +37,9 @@ public class Mapper {
         return new BalanceResponse(account.getBalance());
     }
 
-    public TransactionResponse mapToTransactionDTO(Transaction transaction) {
+    public TransactionResponse mapToTransactionDTO(Transaction transaction, Set accountIds) {
+        boolean viewerIsSource = accountIds.contains(transaction.getSourceAccount());
+
         return new TransactionResponse(
                 transaction.getTimestamp(),
                 transaction.getTransactionId(),
@@ -43,6 +47,36 @@ public class Mapper {
                 transaction.getSourceAccount(),
                 transaction.getTargetAccount(),
                 transaction.getTransactionAmount(),
+                viewerIsSource ? transaction.getSourceBalanceBefore(): transaction.getTargetBalanceBefore(),
+                viewerIsSource ? transaction.getSourceBalanceAfter(): transaction.getTargetBalanceAfter()
+        );
+    }
+
+    public TransactionResponse mapToTransactionDTO(Transaction transaction) {
+
+        return new TransactionResponse(
+                transaction.getTimestamp(),
+                transaction.getTransactionId(),
+                transaction.getType(),
+                transaction.getSourceAccount(),
+                transaction.getTargetAccount(),
+                transaction.getTransactionAmount(),
+                transaction.getSourceBalanceBefore(),
+                transaction.getSourceBalanceAfter()
+        );
+    }
+
+    public AdminTransactionResponse mapToAdminTransactionDTO(Transaction transaction) {
+
+        return new AdminTransactionResponse(
+                transaction.getTimestamp(),
+                transaction.getTransactionId(),
+                transaction.getType(),
+                transaction.getSourceAccount(),
+                transaction.getTargetAccount(),
+                transaction.getTransactionAmount(),
+                transaction.getSourceBalanceBefore(),
+                transaction.getSourceBalanceAfter(),
                 transaction.getSourceBalanceBefore(),
                 transaction.getSourceBalanceAfter()
         );

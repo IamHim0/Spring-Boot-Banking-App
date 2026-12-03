@@ -13,10 +13,14 @@ public class Account {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
     @ManyToOne
     @JoinColumn(name = "account_owner_user_id")
     private UserEntity accountOwner;
+
+    @Version
+    private long version;
 
     public Account() {
 

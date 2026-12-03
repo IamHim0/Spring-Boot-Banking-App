@@ -8,11 +8,11 @@ import com.cfkiatong.springbootbankingapp.dto.*;
 import com.cfkiatong.springbootbankingapp.entity.Transaction;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import com.cfkiatong.springbootbankingapp.exception.ForbiddenException;
-import com.cfkiatong.springbootbankingapp.exception.business.AccountNotFoundException;
-import com.cfkiatong.springbootbankingapp.exception.business.InsufficientBalanceException;
+import com.cfkiatong.springbootbankingapp.exception.business.*;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.TransactionRepository;
 import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
+import jakarta.persistence.TransactionRequiredException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +20,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 @Service
 public class TransactionService {
@@ -30,50 +32,65 @@ public class TransactionService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final Mapper mapper;
+    private final AccountService accountService;
 
     public TransactionService(UserEntityRepository userEntityRepository,
                               AccountRepository accountRepository,
                               TransactionRepository transactionRepository,
-                              Mapper mapper) {
+                              Mapper mapper,
+                              AccountService accountService) {
         this.userEntityRepository = userEntityRepository;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.mapper = mapper;
-    }
-
-    private Account findAndValidateAccount(UUID ownerId, UUID accountId) {
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
-
-        if (!account.getAccountOwner().getUserId().equals(ownerId)) {
-            throw new ForbiddenException();
-        }
-        return account;
+        this.accountService = accountService;
     }
 
     public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
-        Account account = findAndValidateAccount(ownerId, accountId);
+        Account account = accountService.findAndValidateAccount(ownerId, accountId);
 
         return mapper.mapToBalanceResponse(account);
     }
 
     @Transactional
-    public BalanceResponse makeTransaction(UUID ownerId, UUID accountId, TransactionRequest transactionRequest) {
+    public TransactionResponse makeTransaction(UUID ownerId, UUID accountId, TransactionRequest transactionRequest) {
         TransactionType type = transactionRequest.type();
 
-        Account account = findAndValidateAccount(ownerId, accountId);
-        UUID targetAccId = null;
+        Account source;
+        Account target = null;
 
-        BigDecimal sourceBalanceBefore = account.getBalance();
+
+        if (type == TransactionType.TRANSFER) {
+            if (transactionRequest.targetAccountId() == null) {
+                throw new NoTargetAccountException();
+            }
+
+            if(accountId.equals(transactionRequest.targetAccountId())) {
+                throw new SelfTransferException();
+            }
+
+            boolean sourceFirst = accountId.compareTo(transactionRequest.targetAccountId()) < 0;
+            Account first = lockAccount(sourceFirst? accountId : transactionRequest.targetAccountId() );
+            Account second = lockAccount(sourceFirst? transactionRequest.targetAccountId() : accountId);
+            source = sourceFirst? first : second;
+            target = sourceFirst? second : first;
+        } else {
+            source = lockAccount(accountId);
+        }
+
+        assertAccountOwner(ownerId, source);
+
+        BigDecimal sourceBalanceBefore = source.getBalance();
 
         BigDecimal targetBalanceBefore = null;
         BigDecimal targetBalanceAfter = null;
 
         Consumer<BigDecimal> withdraw = amount -> {
-            if (account.getBalance().compareTo(transactionRequest.amount()) < 0) {
+            if (source.getBalance().compareTo(transactionRequest.amount()) < 0) {
                 throw new InsufficientBalanceException();
             }
 
-            account.setBalance(account.getBalance().subtract(transactionRequest.amount()));
+            source.setBalance(source.getBalance().subtract(transactionRequest.amount()));
         };
 
         Consumer<Account> depositTo = (targetAccount) -> {
@@ -86,20 +103,16 @@ public class TransactionService {
 
                 break;
             case DEPOSIT:
-                depositTo.accept(account);
+                depositTo.accept(source);
 
                 break;
             case TRANSFER:
                 withdraw.accept(transactionRequest.amount());
 
-                Account targetAccount =
-                        accountRepository.findById(transactionRequest.targetAccountId())
-                                .orElseThrow(() -> new AccountNotFoundException(transactionRequest.targetAccountId()));
-                targetAccId = targetAccount.getId();
-                targetBalanceBefore = targetAccount.getBalance();
+                targetBalanceBefore = target.getBalance();
 
-                depositTo.accept(targetAccount);
-                targetBalanceAfter = targetAccount.getBalance();
+                depositTo.accept(target);
+                targetBalanceAfter = target.getBalance();
 
                 break;
         }
@@ -107,17 +120,27 @@ public class TransactionService {
         Transaction transaction = new Transaction(
                 LocalDateTime.now(),
                 type,
-                account.getId(),
-                targetAccId,
+                source.getId(),
+                target != null? target.getId():null,
                 transactionRequest.amount(),
                 sourceBalanceBefore,
-                account.getBalance(),
+                source.getBalance(),
                 targetBalanceBefore,
                 targetBalanceAfter);
 
-        transactionRepository.save(transaction);
+        Transaction savedTransaction = transactionRepository.save(transaction);
 
-        return mapper.mapToBalanceResponse(account);
+        return mapper.mapToTransactionDTO(savedTransaction);
+    }
+
+    public TransactionResponse getAccountTransaction(UUID ownerId, UUID accountId, UUID transactionId) {
+        accountService.findAndValidateAccount(ownerId, accountId);
+
+        Transaction transaction = transactionRepository.findById(transactionId).
+                filter(t -> accountId.equals(t.getSourceAccount())|| accountId.equals(t.getTargetAccount())).
+                orElseThrow(() -> new TransactionNotFoundException(transactionId));
+
+        return mapper.mapToTransactionDTO(transaction);
     }
 
     public List<TransactionResponse> getUserTransactions(UUID ownerId) {
@@ -125,7 +148,7 @@ public class TransactionService {
 
         List<Account> accounts = user.getAccounts();
 
-        List<UUID> accountIds = accounts.stream().map(Account::getId).toList();
+        Set<UUID> accountIds = accounts.stream().map(Account::getId).collect(Collectors.toSet());
 
         List<Transaction> transactions = new ArrayList<>();
 
@@ -133,7 +156,10 @@ public class TransactionService {
             transactions.addAll(getAccountTransactions(accountId));
         }
 
-        return transactions.stream().distinct().map(mapper::mapToTransactionDTO).toList();
+        return transactions.stream()
+                .distinct()
+                .map(t -> mapper.mapToTransactionDTO(t, accountIds))
+                .toList();
     }
 
     private List<Transaction> getAccountTransactions(UUID accountId) {
@@ -144,12 +170,25 @@ public class TransactionService {
     }
 
     public List<TransactionResponse> getAccountTransactions(UUID ownerId, UUID accountId) {
-        Account account = findAndValidateAccount(ownerId, accountId);
+        accountService.findAndValidateAccount(ownerId, accountId);
 
         List<Transaction> transactions = transactionRepository.findBySourceAccount(accountId);
         transactions.addAll(transactionRepository.findByTargetAccount(accountId));
 
-        return transactions.stream().map(mapper::mapToTransactionDTO).toList();
+        return transactions.stream()
+                .distinct()
+                .map(t -> mapper.mapToTransactionDTO(t, Set.of(accountId)))
+                .toList();
     }
 
+    private Account lockAccount(UUID accountId){
+        return accountRepository.findByIdForUpdate(accountId).
+                orElseThrow(() -> new AccountNotFoundException(accountId));
+    }
+
+    private void assertAccountOwner(UUID ownerId, Account account) {
+        if(!account.getAccountOwner().getUserId().equals(ownerId)) {
+            throw new AccountNotFoundException(account.getId());
+        }
+    }
 }
