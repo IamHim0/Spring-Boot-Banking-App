@@ -60,14 +60,14 @@ public class AccountController {
 
     @DeleteMapping("/{accountId}")
     public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId) {
-        accountService.deleteAccount(UUID.fromString(userDetails.getUsername()), accountId);
+        accountService.deleteAccount(UUID.fromString(userDetails.getUsern ame()), accountId);
 
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{accountId}/balance")
     public ResponseEntity<BalanceResponse> getBalance(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId) {
-        BalanceResponse balanceResponse = transactionService.getBalance(UUID.fromString(userDetails.getUsername()), accountId);
+        BalanceResponse balanceResponse = accountService.getBalance(UUID.fromString(userDetails.getUsername()), accountId);
 
         return ResponseEntity.ok(balanceResponse);
     }
