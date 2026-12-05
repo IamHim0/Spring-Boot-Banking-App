@@ -3,6 +3,7 @@ package com.cfkiatong.springbootbankingapp.services;
 import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
 import com.cfkiatong.springbootbankingapp.dto.request.ChangeAccountOwnerRequest;
 import com.cfkiatong.springbootbankingapp.dto.Mapper;
+import com.cfkiatong.springbootbankingapp.dto.response.BalanceResponse;
 import com.cfkiatong.springbootbankingapp.entity.Account;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import com.cfkiatong.springbootbankingapp.exception.ForbiddenException;
@@ -29,15 +30,6 @@ public class AccountService {
         this.mapper = mapper;
     }
 
-    public Account findAndValidateAccount(UUID ownerId, UUID accountId) {
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
-
-        if (!account.getAccountOwner().getUserId().equals(ownerId)) {
-            throw new AccountNotFoundException(accountId);
-        }
-        return account;
-    }
-
     public AccountResponse createAccount(UUID ownerId) {
         UserEntity accountOwner = userEntityRepository.findById(ownerId).orElseThrow();
 
@@ -48,6 +40,7 @@ public class AccountService {
         return mapper.mapToAccountResponse(account);
     }
 
+    @Transactional(readOnly = true)
     public AccountResponse getAccount(UUID accountOwnerId, UUID accountId) {
         Account account = findAndValidateAccount(accountOwnerId, accountId);
 
@@ -81,4 +74,24 @@ public class AccountService {
         accountRepository.deleteById(account.getId());
     }
 
+    @Transactional(readOnly = true)
+    public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
+        Account account = findAndValidateAccount(ownerId, accountId);
+
+        return mapper.mapToBalanceResponse(account);
+    }
+
+    public Account findAndValidateAccount(UUID ownerId, UUID accountId) {
+        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
+
+       assertAccountOwner(ownerId, account);
+
+        return account;
+    }
+
+    public void assertAccountOwner(UUID ownerId, Account account) {
+        if(!account.getAccountOwner().getUserId().equals(ownerId)) {
+            throw new AccountNotFoundException(account.getId());
+        }
+    }
 }

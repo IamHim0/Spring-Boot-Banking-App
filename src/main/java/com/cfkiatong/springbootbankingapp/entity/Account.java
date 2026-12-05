@@ -1,5 +1,6 @@
 package com.cfkiatong.springbootbankingapp.entity;
 
+import com.cfkiatong.springbootbankingapp.exception.business.InsufficientBalanceException;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -43,16 +44,34 @@ public class Account {
         return balance;
     }
 
-    public void setBalance(BigDecimal balance) {
-        this.balance = balance;
-    }
-
     public UserEntity getAccountOwner() {
         return accountOwner;
     }
 
     public void setAccountOwner(UserEntity accountOwner) {
         this.accountOwner = accountOwner;
+    }
+
+    public void deposit(BigDecimal amount) {
+        requirePositive(amount);
+
+        balance = balance.add(amount);
+    }
+
+    public void withdraw(BigDecimal amount) {
+        requirePositive(amount);
+
+        if(balance.compareTo(amount) < 0) {
+            throw new InsufficientBalanceException();
+        }
+
+        balance = balance.subtract(amount);
+    }
+
+    private static void requirePositive(BigDecimal amount) {
+        if(amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount must be positive");
+        }
     }
 
     @Override

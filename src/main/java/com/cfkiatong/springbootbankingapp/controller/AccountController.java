@@ -67,7 +67,7 @@ public class AccountController {
 
     @GetMapping("/{accountId}/balance")
     public ResponseEntity<BalanceResponse> getBalance(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId) {
-        BalanceResponse balanceResponse = transactionService.getBalance(UUID.fromString(userDetails.getUsername()), accountId);
+        BalanceResponse balanceResponse = accountService.getBalance(UUID.fromString(userDetails.getUsername()), accountId);
 
         return ResponseEntity.ok(balanceResponse);
     }
