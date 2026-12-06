@@ -42,14 +42,16 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public AccountResponse getAccount(UUID accountOwnerId, UUID accountId) {
-        Account account = findAndValidateAccount(accountOwnerId, accountId);
+        Account account = accountRepository.findById(accountId).orElseThrow(()  -> new AccountNotFoundException(accountId));
+        assertAccountOwner(accountOwnerId, account);
 
         return mapper.mapToAccountResponse(account);
     }
 
     @Transactional
     public AccountResponse changeAccountOwner(UUID ownerId, UUID accountId, ChangeAccountOwnerRequest changeAccountOwnerRequest) {
-        Account account = findAndValidateAccount(ownerId, accountId);
+        Account account = accountRepository.findById(ownerId).orElseThrow(() -> new AccountNotFoundException(accountId));
+        assertAccountOwner(ownerId, account);
 
 
         UserEntity newOwner = userEntityRepository.
@@ -69,29 +71,28 @@ public class AccountService {
     }
 
     public void deleteAccount(UUID ownerId, UUID accountId) {
-        Account account = findAndValidateAccount(ownerId, accountId);
+        assertAccountOwner(ownerId, accountId);
 
-        accountRepository.deleteById(account.getId());
+        accountRepository.deleteById(accountId);
     }
 
     @Transactional(readOnly = true)
     public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
-        Account account = findAndValidateAccount(ownerId, accountId);
+        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
+        assertAccountOwner(ownerId, account);
 
         return mapper.mapToBalanceResponse(account);
-    }
-
-    public Account findAndValidateAccount(UUID ownerId, UUID accountId) {
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
-
-       assertAccountOwner(ownerId, account);
-
-        return account;
     }
 
     public void assertAccountOwner(UUID ownerId, Account account) {
         if(!account.getAccountOwner().getUserId().equals(ownerId)) {
             throw new AccountNotFoundException(account.getId());
+        }
+    }
+
+    public void assertAccountOwner(UUID ownerId, UUID accountId) {
+        if(!accountRepository.existsByIdAndAccountOwner_UserId(accountId, ownerId)) {
+            throw new AccountNotFoundException(accountId);
         }
     }
 }

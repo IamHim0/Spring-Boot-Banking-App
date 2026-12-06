@@ -114,7 +114,7 @@ public class TransactionService {
 
     @Transactional(readOnly = true)
     public TransactionResponse getAccountTransaction(UUID ownerId, UUID accountId, UUID transactionId) {
-        accountService.findAndValidateAccount(ownerId, accountId);
+        accountService.assertAccountOwner(ownerId, accountId);
 
         Transaction transaction = transactionRepository.findById(transactionId).
                 filter(t -> accountId.equals(t.getSourceAccount())|| accountId.equals(t.getTargetAccount())).
@@ -152,7 +152,7 @@ public class TransactionService {
 
     @Transactional(readOnly = true)
     public List<TransactionResponse> getAccountTransactions(UUID ownerId, UUID accountId) {
-        accountService.findAndValidateAccount(ownerId, accountId);
+        accountService.assertAccountOwner(ownerId, accountId);
 
         List<Transaction> transactions = fetchAccountTransactionsFor(accountId);
 
