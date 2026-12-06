@@ -60,7 +60,7 @@ public class AccountController {
 
     @DeleteMapping("/{accountId}")
     public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId) {
-        accountService.deleteAccount(UUID.fromString(userDetails.getUsern ame()), accountId);
+        accountService.deleteAccount(UUID.fromString(userDetails.getUsername()), accountId);
 
         return ResponseEntity.noContent().build();
     }
