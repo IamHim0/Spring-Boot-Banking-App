@@ -11,15 +11,14 @@ import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.TransactionRepository;
 import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
 import jakarta.persistence.TransactionRequiredException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -124,42 +123,23 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<TransactionResponse> getUserTransactions(UUID ownerId) {
-        UserEntity user = userEntityRepository.findById(ownerId).orElseThrow();
+    public Page<TransactionResponse> getUserTransactions(UUID ownerId, Pageable pageable) {
+        Set<UUID> accountIds = accountRepository.findIdsByOwnerId(ownerId);
 
-        List<Account> accounts = user.getAccounts();
-
-        Set<UUID> accountIds = accounts.stream().map(Account::getId).collect(Collectors.toSet());
-
-        List<Transaction> transactions = new ArrayList<>();
-
-        for (UUID accountId : accountIds) {
-            transactions.addAll(fetchAccountTransactionsFor(accountId));
-        }
-
-        return transactions.stream()
-                .distinct()
-                .map(t -> mapper.mapToTransactionDTO(t, accountIds))
-                .toList();
-    }
-
-    private List<Transaction> fetchAccountTransactionsFor(UUID accountId) {
-        List<Transaction> transactions = transactionRepository.findBySourceAccount(accountId);
-        transactions.addAll(transactionRepository.findByTargetAccount(accountId));
-
-        return transactions;
+        return fetchAccountTransactions(accountIds, pageable);
     }
 
     @Transactional(readOnly = true)
-    public List<TransactionResponse> getAccountTransactions(UUID ownerId, UUID accountId) {
+    public Page<TransactionResponse> getAccountTransactions(UUID ownerId,UUID accountId, Pageable pageable) {
         accountService.assertAccountOwner(ownerId, accountId);
 
-        List<Transaction> transactions = fetchAccountTransactionsFor(accountId);
+        return fetchAccountTransactions(Set.of(accountId), pageable);
+    }
 
-        return transactions.stream()
-                .distinct()
-                .map(t -> mapper.mapToTransactionDTO(t, Set.of(accountId)))
-                .toList();
+    private Page<TransactionResponse> fetchAccountTransactions(Set<UUID> accountIds, Pageable pageable) {
+        Page<Transaction> transactions = transactionRepository.findByAccountIds(accountIds, pageable);
+
+        return transactions.map(t -> mapper.mapToTransactionDTO(t, accountIds));
     }
 
     private Account lockAccount(UUID accountId){

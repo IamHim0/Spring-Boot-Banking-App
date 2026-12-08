@@ -7,6 +7,10 @@ import com.cfkiatong.springbootbankingapp.dto.response.UserResponse;
 import com.cfkiatong.springbootbankingapp.exception.business.NoFieldUpdatedException;
 import com.cfkiatong.springbootbankingapp.services.TransactionService;
 import com.cfkiatong.springbootbankingapp.services.UserEntityService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -41,10 +45,11 @@ public class UserEntityController {
         return ResponseEntity.ok(userEntityService.getUser(UUID.fromString(userDetails.getUsername())));
     }
 
-
     @GetMapping("/me/transactions")
-    public ResponseEntity<List<TransactionResponse>> getUserTransactions(@AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(transactionService.getUserTransactions(UUID.fromString(userDetails.getUsername())));
+    public ResponseEntity<PagedModel<TransactionResponse>> getUserTransactions(@AuthenticationPrincipal UserDetails userDetails, @PageableDefault(size = 20) Pageable pageable) {
+        Page<TransactionResponse> page = transactionService.getUserTransactions(UUID.fromString(userDetails.getUsername()), pageable);
+
+        return ResponseEntity.ok(new PagedModel<>(page));
     }
 
     @PatchMapping("/me")

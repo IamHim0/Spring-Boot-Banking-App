@@ -5,13 +5,19 @@ import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
 import com.cfkiatong.springbootbankingapp.dto.request.ChangeAccountOwnerRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.BalanceResponse;
 import com.cfkiatong.springbootbankingapp.dto.response.TransactionResponse;
+import com.cfkiatong.springbootbankingapp.entity.Transaction;
 import com.cfkiatong.springbootbankingapp.services.AccountService;
 import com.cfkiatong.springbootbankingapp.services.TransactionService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.util.List;
@@ -49,8 +55,10 @@ public class AccountController {
     }
 
     @GetMapping("/{accountId}/transactions")
-    public ResponseEntity<List<TransactionResponse>> getAccountTransactions(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId) {
-        return ResponseEntity.ok(transactionService.getAccountTransactions(UUID.fromString(userDetails.getUsername()), accountId));
+    public ResponseEntity<PagedModel<TransactionResponse>> getAccountTransactions(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId, @PageableDefault(size = 20) Pageable pageable) {
+        Page<TransactionResponse> page = transactionService.getAccountTransactions(UUID.fromString(userDetails.getUsername()), accountId, pageable);
+
+        return ResponseEntity.ok(new PagedModel<>(page));
     }
 
     @PatchMapping("/{accountId}")
@@ -72,12 +80,12 @@ public class AccountController {
         return ResponseEntity.ok(balanceResponse);
     }
 
-    @PostMapping("/{accountId}/transaction")
+    @PostMapping("/{accountId}/transactions")
     public ResponseEntity<TransactionResponse> makeTransaction(
             @AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId,
-            @Valid @RequestBody TransactionRequest transactionRequest){
+            @Valid @RequestBody TransactionRequest transactionRequest) {
         TransactionResponse transactionResponse = transactionService.makeTransaction(UUID.fromString(userDetails.getUsername()), accountId, transactionRequest);
 
-        return ResponseEntity.created(URI.create("/api/v1/users/me/accounts/" + accountId.toString() + "/transaction/" + transactionResponse.transactionId())).body(transactionResponse);
+        return ResponseEntity.created(URI.create("/api/v1/users/me/accounts/" + accountId.toString() + "/transactions/" + transactionResponse.transactionId())).body(transactionResponse);
     }
 }

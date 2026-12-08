@@ -37,7 +37,7 @@ public class Mapper {
         return new BalanceResponse(account.getBalance());
     }
 
-    public TransactionResponse mapToTransactionDTO(Transaction transaction, Set accountIds) {
+    public TransactionResponse mapToTransactionDTO(Transaction transaction, Set<UUID> accountIds) {
         boolean viewerIsSource = accountIds.contains(transaction.getSourceAccount());
 
         return new TransactionResponse(
