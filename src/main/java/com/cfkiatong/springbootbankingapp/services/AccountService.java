@@ -31,7 +31,7 @@ public class AccountService {
     }
 
     public AccountResponse createAccount(UUID ownerId) {
-        UserEntity accountOwner = userEntityRepository.findById(ownerId).orElseThrow();
+        UserEntity accountOwner = userEntityRepository.findById(ownerId).orElseThrow(UserNotFoundException::new);
 
         Account account = new Account(accountOwner);
 

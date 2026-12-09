@@ -4,7 +4,6 @@ import com.cfkiatong.springbootbankingapp.dto.request.CreateUserRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.TransactionResponse;
 import com.cfkiatong.springbootbankingapp.dto.response.UserResponse;
-import com.cfkiatong.springbootbankingapp.exception.business.NoFieldUpdatedException;
 import com.cfkiatong.springbootbankingapp.services.TransactionService;
 import com.cfkiatong.springbootbankingapp.services.UserEntityService;
 import org.springframework.data.domain.Page;
@@ -17,7 +16,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
