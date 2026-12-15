@@ -77,8 +77,8 @@ public class Mapper {
                 transaction.getTransactionAmount(),
                 transaction.getSourceBalanceBefore(),
                 transaction.getSourceBalanceAfter(),
-                transaction.getSourceBalanceBefore(),
-                transaction.getSourceBalanceAfter()
+                transaction.getTargetBalanceBefore(),
+                transaction.getTargetBalanceAfter()
         );
     }
 

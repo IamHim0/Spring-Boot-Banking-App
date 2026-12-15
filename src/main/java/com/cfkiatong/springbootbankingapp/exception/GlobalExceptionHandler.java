@@ -46,21 +46,6 @@ public class GlobalExceptionHandler {
     //Handles validation errors from @Valid or @Validated
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> newHandleValidationExceptions(MethodArgumentNotValidException validationExceptions, HttpServletRequest request) {
-//        List<FieldValidationError> validationErrors = new ArrayList<>();
-//
-//        validationExceptions.getBindingResult().getAllErrors().forEach((error) -> {
-//
-//            FieldValidationError validationError = new FieldValidationError();
-//
-//            validationError.setField(((FieldError) error).getField());
-//            validationError.setMessage(error.getDefaultMessage());
-//            validationErrors.add(validationError);
-//        });
-//
-//        return ResponseEntity.badRequest().body(buildApiError(HttpStatus.BAD_REQUEST,
-//                validationExceptions.getMessage(),
-//                request.getRequestURI(),
-//                validationErrors));
 
         List<FieldValidationError> validationErrors = validationExceptions.getBindingResult()
                 .getFieldErrors()

@@ -6,6 +6,7 @@ import com.cfkiatong.springbootbankingapp.dto.response.TransactionResponse;
 import com.cfkiatong.springbootbankingapp.dto.response.UserResponse;
 import com.cfkiatong.springbootbankingapp.services.TransactionService;
 import com.cfkiatong.springbootbankingapp.services.UserEntityService;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -32,10 +33,10 @@ public class UserEntityController {
     }
 
     @PostMapping
-    public ResponseEntity<UserResponse> createUser(@RequestBody CreateUserRequest createUserRequest) {
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest createUserRequest) {
         UserResponse userResponse = userEntityService.createUser(createUserRequest);
 
-        return ResponseEntity.created(URI.create("api/v1/users/me/" + userResponse.username())).body(userResponse);
+        return ResponseEntity.created(URI.create("api/v1/users/me" + userResponse.username())).body(userResponse);
     }
 
     @GetMapping("/me")
@@ -59,7 +60,7 @@ public class UserEntityController {
     public ResponseEntity<Void> deleteUser(@AuthenticationPrincipal UserDetails userDetails) {
         userEntityService.deleteUser(UUID.fromString(userDetails.getUsername()));
 
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.noContent().build();
     }
 
 }

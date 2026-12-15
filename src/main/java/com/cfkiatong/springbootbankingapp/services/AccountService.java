@@ -71,7 +71,12 @@ public class AccountService {
     }
 
     public void deleteAccount(UUID ownerId, UUID accountId) {
+        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, accountId);
+
+        if(account.getBalance().signum() > 0){
+            throw new InvalidAccountStateException("Balance remaining, cannot delete account");
+        }
 
         accountRepository.deleteById(accountId);
     }
