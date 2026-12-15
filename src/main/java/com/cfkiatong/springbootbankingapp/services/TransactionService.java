@@ -5,13 +5,11 @@ import com.cfkiatong.springbootbankingapp.dto.response.TransactionResponse;
 import com.cfkiatong.springbootbankingapp.entity.Account;
 import com.cfkiatong.springbootbankingapp.dto.*;
 import com.cfkiatong.springbootbankingapp.entity.Transaction;
-import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import com.cfkiatong.springbootbankingapp.exception.business.*;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.TransactionRepository;
-import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
-import jakarta.persistence.TransactionRequiredException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,23 +17,19 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 public class TransactionService {
 
-    private final UserEntityRepository userEntityRepository;
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final Mapper mapper;
     private final AccountService accountService;
 
-    public TransactionService(UserEntityRepository userEntityRepository,
-                              AccountRepository accountRepository,
+    public TransactionService(AccountRepository accountRepository,
                               TransactionRepository transactionRepository,
                               Mapper mapper,
                               AccountService accountService) {
-        this.userEntityRepository = userEntityRepository;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.mapper = mapper;
@@ -137,7 +131,10 @@ public class TransactionService {
     }
 
     private Page<TransactionResponse> fetchAccountTransactions(Set<UUID> accountIds, Pageable pageable) {
-        Page<Transaction> transactions = transactionRepository.findByAccountIds(accountIds, pageable);
+        Pageable fixedOrder = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+
+
+        Page<Transaction> transactions = transactionRepository.findByAccountIds(accountIds, fixedOrder);
 
         return transactions.map(t -> mapper.mapToTransactionDTO(t, accountIds));
     }

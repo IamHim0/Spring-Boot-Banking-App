@@ -13,9 +13,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
-    List<Transaction> findBySourceAccount(UUID uuid);
-    List<Transaction> findByTargetAccount(UUID uuid);
-
     @Query("""
             select t from Transaction t
             where t.sourceAccount in :accountIds or t.targetAccount in :accountIds

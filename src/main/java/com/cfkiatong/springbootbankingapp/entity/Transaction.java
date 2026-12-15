@@ -9,7 +9,9 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "transactions")
+@Table(name = "transactions", indexes = {
+        @Index(name = "idx_transactions_source_account", columnList = "source_account"),
+        @Index(name = "idx_transactions_target_account", columnList = "target_account")})
 public class Transaction {
 
     private LocalDateTime timestamp;
@@ -17,16 +19,24 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID transactionId;
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false)
     private TransactionType type;
+    @Column(nullable = false, updatable = false)
     private UUID sourceAccount;
+    @Column(updatable = false)
     private UUID targetAccount;
+    @Column(nullable = false, updatable = false, precision = 19, scale = 2)
     private BigDecimal transactionAmount;
+    @Column(nullable = false, updatable = false, precision = 19, scale = 2)
     private BigDecimal sourceBalanceBefore;
+    @Column(nullable = false, updatable = false, precision = 19, scale = 2)
     private BigDecimal sourceBalanceAfter;
+    @Column(updatable = false)
     private BigDecimal targetBalanceBefore;
+    @Column(updatable = false)
     private BigDecimal targetBalanceAfter;
 
-    public Transaction() {
+    protected Transaction() {
 
     }
 
@@ -55,10 +65,6 @@ public class Transaction {
         return timestamp;
     }
 
-    public void setTimestamp(LocalDateTime timestamp) {
-        this.timestamp = timestamp;
-    }
-
     public UUID getTransactionId() {
         return transactionId;
     }
@@ -71,64 +77,32 @@ public class Transaction {
         return type;
     }
 
-    public void setType(TransactionType type) {
-        this.type = type;
-    }
-
     public UUID getSourceAccount() {
         return sourceAccount;
-    }
-
-    public void setSourceAccount(UUID sourceAccount) {
-        this.sourceAccount = sourceAccount;
     }
 
     public UUID getTargetAccount() {
         return targetAccount;
     }
 
-    public void setTargetAccount(UUID targetAccount) {
-        this.targetAccount = targetAccount;
-    }
-
     public BigDecimal getTransactionAmount() {
         return transactionAmount;
-    }
-
-    public void setTransactionAmount(BigDecimal transactionAmount) {
-        this.transactionAmount = transactionAmount;
     }
 
     public BigDecimal getSourceBalanceBefore() {
         return sourceBalanceBefore;
     }
 
-    public void setSourceBalanceBefore(BigDecimal sourceBalanceBefore) {
-        this.sourceBalanceBefore = sourceBalanceBefore;
-    }
-
     public BigDecimal getSourceBalanceAfter() {
         return sourceBalanceAfter;
-    }
-
-    public void setSourceBalanceAfter(BigDecimal sourceBalanceAfter) {
-        this.sourceBalanceAfter = sourceBalanceAfter;
     }
 
     public BigDecimal getTargetBalanceBefore() {
         return targetBalanceBefore;
     }
 
-    public void setTargetBalanceBefore(BigDecimal targetBalanceBefore) {
-        this.targetBalanceBefore = targetBalanceBefore;
-    }
-
     public BigDecimal getTargetBalanceAfter() {
         return targetBalanceAfter;
-    }
-
-    public void setTargetBalanceAfter(BigDecimal targetBalanceAfter) {
-        this.targetBalanceAfter = targetBalanceAfter;
     }
 
     @Override

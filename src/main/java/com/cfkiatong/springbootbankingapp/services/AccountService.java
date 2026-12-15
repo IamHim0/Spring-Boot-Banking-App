@@ -50,7 +50,7 @@ public class AccountService {
 
     @Transactional
     public AccountResponse changeAccountOwner(UUID ownerId, UUID accountId, ChangeAccountOwnerRequest changeAccountOwnerRequest) {
-        Account account = accountRepository.findById(ownerId).orElseThrow(() -> new AccountNotFoundException(accountId));
+        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, account);
 
 
