@@ -14,6 +14,7 @@ import java.util.UUID;
         @Index(name = "idx_transactions_target_account", columnList = "target_account")})
 public class Transaction {
 
+    @Column(nullable = false, updatable = false)
     private LocalDateTime timestamp;
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -31,9 +32,9 @@ public class Transaction {
     private BigDecimal sourceBalanceBefore;
     @Column(nullable = false, updatable = false, precision = 19, scale = 2)
     private BigDecimal sourceBalanceAfter;
-    @Column(updatable = false)
+    @Column(updatable = false, precision = 19, scale = 2)
     private BigDecimal targetBalanceBefore;
-    @Column(updatable = false)
+    @Column(updatable = false, precision = 19, scale = 2)
     private BigDecimal targetBalanceAfter;
 
     protected Transaction() {
@@ -67,10 +68,6 @@ public class Transaction {
 
     public UUID getTransactionId() {
         return transactionId;
-    }
-
-    public void setTransactionId(UUID transactionId) {
-        this.transactionId = transactionId;
     }
 
     public TransactionType getType() {

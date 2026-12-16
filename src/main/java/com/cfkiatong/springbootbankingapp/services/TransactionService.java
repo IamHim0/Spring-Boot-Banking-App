@@ -54,12 +54,12 @@ public class TransactionService {
             }
 
             boolean sourceFirst = accountId.compareTo(transactionRequest.targetAccountId()) < 0;
-            Account first = lockAccount(sourceFirst? accountId : transactionRequest.targetAccountId() );
-            Account second = lockAccount(sourceFirst? transactionRequest.targetAccountId() : accountId);
+            Account first = accountService.lockAccount(sourceFirst? accountId : transactionRequest.targetAccountId() );
+            Account second = accountService.lockAccount(sourceFirst? transactionRequest.targetAccountId() : accountId);
             source = sourceFirst? first : second;
             target = sourceFirst? second : first;
         } else {
-            source = lockAccount(accountId);
+            source = accountService.lockAccount(accountId);
         }
 
         accountService.assertAccountOwner(ownerId, source);
@@ -70,23 +70,20 @@ public class TransactionService {
         BigDecimal targetBalanceAfter = null;
 
         switch (type) {
-            case WITHDRAWAL:
+            case WITHDRAWAL ->
                 source.withdraw(transactionRequest.amount());
 
-                break;
-            case DEPOSIT:
+            case DEPOSIT ->
                 source.deposit(transactionRequest.amount());
 
-                break;
-            case TRANSFER:
+            case TRANSFER -> {
                 source.withdraw(transactionRequest.amount());
 
                 targetBalanceBefore = target.getBalance();
 
                 target.deposit(transactionRequest.amount());
                 targetBalanceAfter = target.getBalance();
-
-                break;
+            }
         }
 
         Transaction transaction = new Transaction(
@@ -137,10 +134,5 @@ public class TransactionService {
         Page<Transaction> transactions = transactionRepository.findByAccountIds(accountIds, fixedOrder);
 
         return transactions.map(t -> mapper.mapToTransactionDTO(t, accountIds));
-    }
-
-    private Account lockAccount(UUID accountId){
-        return accountRepository.findByIdForUpdate(accountId).
-                orElseThrow(() -> new AccountNotFoundException(accountId));
     }
 }

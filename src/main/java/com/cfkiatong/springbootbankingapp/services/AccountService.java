@@ -70,9 +70,10 @@ public class AccountService {
         return mapper.mapToAccountResponse(account);
     }
 
+    @Transactional
     public void deleteAccount(UUID ownerId, UUID accountId) {
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, accountId);
+        Account account = lockAccount(accountId);
 
         if(account.getBalance().signum() > 0){
             throw new InvalidAccountStateException("Balance remaining, cannot delete account");
@@ -99,5 +100,10 @@ public class AccountService {
         if(!accountRepository.existsByIdAndAccountOwner_UserId(accountId, ownerId)) {
             throw new AccountNotFoundException(accountId);
         }
+    }
+
+    public Account lockAccount(UUID accountId){
+        return accountRepository.findByIdForUpdate(accountId).
+                orElseThrow(() -> new AccountNotFoundException(accountId));
     }
 }

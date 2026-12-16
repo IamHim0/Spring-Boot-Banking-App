@@ -36,7 +36,7 @@ public class UserEntityController {
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest createUserRequest) {
         UserResponse userResponse = userEntityService.createUser(createUserRequest);
 
-        return ResponseEntity.created(URI.create("api/v1/users/me" + userResponse.username())).body(userResponse);
+        return ResponseEntity.created(URI.create("api/v1/users/me")).body(userResponse);
     }
 
     @GetMapping("/me")
