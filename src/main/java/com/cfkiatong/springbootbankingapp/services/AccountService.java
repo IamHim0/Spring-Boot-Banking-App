@@ -1,14 +1,14 @@
 package com.cfkiatong.springbootbankingapp.services;
 
+import com.cfkiatong.springbootbankingapp.dto.request.UpdateAccountStatusRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
 import com.cfkiatong.springbootbankingapp.dto.request.ChangeAccountOwnerRequest;
 import com.cfkiatong.springbootbankingapp.dto.Mapper;
 import com.cfkiatong.springbootbankingapp.dto.response.BalanceResponse;
 import com.cfkiatong.springbootbankingapp.entity.Account;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
-import com.cfkiatong.springbootbankingapp.exception.ForbiddenException;
 import com.cfkiatong.springbootbankingapp.exception.business.AccountNotFoundException;
-import com.cfkiatong.springbootbankingapp.exception.business.InvalidAccountStateException;
+import com.cfkiatong.springbootbankingapp.exception.business.ResourceStateException;
 import com.cfkiatong.springbootbankingapp.exception.business.UserNotFoundException;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
@@ -48,6 +48,14 @@ public class AccountService {
         return mapper.mapToAccountResponse(account);
     }
 
+    @Transactional(readOnly = true)
+    public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
+        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
+        assertAccountOwner(ownerId, account);
+
+        return mapper.mapToBalanceResponse(account);
+    }
+
     @Transactional
     public AccountResponse changeAccountOwner(UUID ownerId, UUID accountId, ChangeAccountOwnerRequest changeAccountOwnerRequest) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
@@ -62,7 +70,7 @@ public class AccountService {
         UUID newOwnerId = newOwner.getUserId();
 
         if (ownerId.equals(newOwnerId)) {
-            throw new InvalidAccountStateException("New owner must be different from current owner");
+            throw new ResourceStateException("New owner must be different from current owner");
         }
 
         account.setAccountOwner(newOwner);
@@ -76,18 +84,32 @@ public class AccountService {
         Account account = lockAccount(accountId);
 
         if(account.getBalance().signum() > 0){
-            throw new InvalidAccountStateException("Balance remaining, cannot delete account");
+            throw new ResourceStateException("Balance remaining, cannot delete account");
         }
 
         accountRepository.deleteById(accountId);
     }
 
-    @Transactional(readOnly = true)
-    public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
-        assertAccountOwner(ownerId, account);
+    @Transactional
+    public AccountResponse updateAccountStatus(UpdateAccountStatusRequest request, UUID ownerId, UUID accountId){
+        assertAccountOwner(ownerId, accountId);
+        Account account = lockAccount(accountId);
 
-        return mapper.mapToBalanceResponse(account);
+        if (account.getStatus() == request.newUserStatus()) {
+            throw new ResourceStateException("Account status already" +  request.newUserStatus());
+        }
+
+        switch (request.newUserStatus()) {
+            case CLOSED -> {
+                if(account.getBalance().signum() > 0){
+                    throw new ResourceStateException("Balance remaining, cannot close account");
+                }
+            }
+            default ->
+                account.setStatus(request.newUserStatus());
+        }
+
+        return mapper.mapToAccountResponse(account);
     }
 
     public void assertAccountOwner(UUID ownerId, Account account) {

@@ -12,7 +12,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "Users")
-public class UserEntity {
+public class    UserEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -31,6 +31,7 @@ public class UserEntity {
     @Enumerated(EnumType.STRING)
     private Set<Role> roles;
     @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
     private UserStatus userStatus;
     @OneToMany(mappedBy = "accountOwner", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Account> accounts;

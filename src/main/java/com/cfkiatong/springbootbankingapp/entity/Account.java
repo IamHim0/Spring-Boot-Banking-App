@@ -1,5 +1,6 @@
 package com.cfkiatong.springbootbankingapp.entity;
 
+import com.cfkiatong.springbootbankingapp.dto.AccountStatus;
 import com.cfkiatong.springbootbankingapp.exception.business.InsufficientBalanceException;
 import jakarta.persistence.*;
 
@@ -19,6 +20,9 @@ public class Account {
     @ManyToOne
     @JoinColumn(name = "account_owner_user_id")
     private UserEntity accountOwner;
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private AccountStatus status;
 
     @Version
     private long version;
@@ -30,6 +34,7 @@ public class Account {
     public Account(UserEntity accountOwner) {
         this.accountOwner = accountOwner;
         this.balance = new BigDecimal("0");
+        this.status =  AccountStatus.ACTIVE;
     }
 
     public UUID getId() {
@@ -50,6 +55,14 @@ public class Account {
 
     public void setAccountOwner(UserEntity accountOwner) {
         this.accountOwner = accountOwner;
+    }
+
+    public AccountStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(AccountStatus status) {
+        this.status = status;
     }
 
     public void deposit(BigDecimal amount) {

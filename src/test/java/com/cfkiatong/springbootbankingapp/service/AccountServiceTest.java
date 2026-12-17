@@ -8,7 +8,7 @@ import com.cfkiatong.springbootbankingapp.entity.Account;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import com.cfkiatong.springbootbankingapp.exception.ForbiddenException;
 import com.cfkiatong.springbootbankingapp.exception.business.AccountNotFoundException;
-import com.cfkiatong.springbootbankingapp.exception.business.InvalidAccountStateException;
+import com.cfkiatong.springbootbankingapp.exception.business.ResourceStateException;
 import com.cfkiatong.springbootbankingapp.exception.business.UserNotFoundException;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
@@ -171,7 +171,7 @@ class AccountServiceTest {
         when(accountRepository.findById(accountId)).thenReturn(Optional.of(account));
         when(userEntityRepository.findByUsername(changeAccountOwnerRequest.newAccountOwner())).thenReturn(Optional.of(userEntity));
 
-        assertThrows(InvalidAccountStateException.class, () -> accountService.changeAccountOwner(ownerId, accountId, changeAccountOwnerRequest));
+        assertThrows(ResourceStateException.class, () -> accountService.changeAccountOwner(ownerId, accountId, changeAccountOwnerRequest));
     }
 
 }

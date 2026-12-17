@@ -30,7 +30,7 @@ public class Mapper {
     }
 
     public AccountResponse mapToAccountResponse(Account account) {
-        return new AccountResponse(account.getId(), account.getAccountOwner().getUsername(), account.getBalance());
+        return new AccountResponse(account.getId(), account.getAccountOwner().getUsername(), account.getBalance(), account.getStatus());
     }
 
     public BalanceResponse mapToBalanceResponse(Account account) {

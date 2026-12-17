@@ -7,6 +7,7 @@ import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserStatusRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.*;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
+import com.cfkiatong.springbootbankingapp.exception.business.AccountNotFoundException;
 import com.cfkiatong.springbootbankingapp.exception.business.UpdateUserRoleException;
 import com.cfkiatong.springbootbankingapp.exception.business.UpdateUserStatusException;
 import com.cfkiatong.springbootbankingapp.exception.business.UserNotFoundException;
@@ -65,7 +66,7 @@ public class AdminService {
     }
 
     public AccountResponse getAccount(UUID accountId) {
-        return mapper.mapToAccountResponse(accountRepository.findById(accountId).orElseThrow());
+        return mapper.mapToAccountResponse(accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId)));
     }
 
     public AdminTransactionResponse getTransaction(UUID transactionId) {
