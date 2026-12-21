@@ -1,6 +1,8 @@
 package com.cfkiatong.springbootbankingapp.controller;
 
+import com.cfkiatong.springbootbankingapp.dto.AccountStatus;
 import com.cfkiatong.springbootbankingapp.dto.request.TransactionRequest;
+import com.cfkiatong.springbootbankingapp.dto.request.UpdateAccountStatusRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
 import com.cfkiatong.springbootbankingapp.dto.request.ChangeAccountOwnerRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.BalanceResponse;
@@ -63,11 +65,9 @@ public class AccountController {
         return ResponseEntity.ok(accountService.changeAccountOwner(UUID.fromString(userDetails.getUsername()), accountId, changeAccountOwnerRequest));
     }
 
-    @DeleteMapping("/{accountId}")
-    public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId) {
-        accountService.deleteAccount(UUID.fromString(userDetails.getUsername()), accountId);
-
-        return ResponseEntity.noContent().build();
+    @PatchMapping("/{accountId}/status")
+    public ResponseEntity<AccountResponse> updateAccountStatus(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID accountId, @Valid @RequestBody UpdateAccountStatusRequest updateAccountStatusRequest) {
+        return ResponseEntity.ok(accountService.updateAccountStatus(UUID.fromString(userDetails.getUsername()), accountId, updateAccountStatusRequest));
     }
 
     @GetMapping("/{accountId}/balance")

@@ -1,9 +1,12 @@
 package com.cfkiatong.springbootbankingapp.controller;
 
+import com.cfkiatong.springbootbankingapp.dto.request.UpdateAccountStatusRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateRolesRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserRequest;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateUserStatusRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.*;
+import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
+import com.cfkiatong.springbootbankingapp.services.AccountService;
 import com.cfkiatong.springbootbankingapp.services.AdminService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,9 +22,11 @@ import java.util.UUID;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AccountService accountService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, AccountService accountService) {
         this.adminService = adminService;
+        this.accountService = accountService;
     }
 
     @GetMapping("/users")
@@ -62,6 +67,11 @@ public class AdminController {
     @PatchMapping("/users/{username}/status")
     public ResponseEntity<UserResponse> updateUserStatus(@PathVariable String username, @RequestBody UpdateUserStatusRequest updateUserStatusRequest) {
         return ResponseEntity.ok(adminService.updateUserStatus(username, updateUserStatusRequest));
+    }
+
+    @PatchMapping("users/{username}/accounts/{accountId}/status")
+    public ResponseEntity<AccountResponse> updateAccountStatus(@PathVariable UUID accountId, @RequestBody UpdateAccountStatusRequest updateAccountStatusRequest) {
+        return ResponseEntity.ok(accountService.adminUpdateAccountStatus(accountId, updateAccountStatusRequest));
     }
 
     @DeleteMapping("/users/{username}")

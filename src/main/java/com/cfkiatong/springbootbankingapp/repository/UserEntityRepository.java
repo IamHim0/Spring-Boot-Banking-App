@@ -1,5 +1,6 @@
 package com.cfkiatong.springbootbankingapp.repository;
 
+import com.cfkiatong.springbootbankingapp.dto.Role;
 import com.cfkiatong.springbootbankingapp.entity.Account;
 import com.cfkiatong.springbootbankingapp.entity.UserEntity;
 import org.apache.catalina.User;
@@ -14,4 +15,5 @@ public interface UserEntityRepository extends JpaRepository<UserEntity, UUID> {
     Optional<UserEntity> findByUsername(String username);
 
     boolean existsByUsername(String username);
+
 }
