@@ -48,7 +48,8 @@ public class  AccountService {
     public AccountResponse getAccount(UUID ownerId, UUID accountId) {
         Account account = accountRepository.findById(accountId).orElseThrow(()  -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, account);
-        assertAccountNotClosed(account);
+        account.assertNotClosed();
+
 
         return mapper.mapToAccountResponse(account);
     }
@@ -57,7 +58,8 @@ public class  AccountService {
     public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, account);
-        assertAccountNotClosed(account);
+        account.assertNotClosed();
+
 
         return mapper.mapToBalanceResponse(account);
     }
@@ -66,7 +68,7 @@ public class  AccountService {
     public AccountResponse changeAccountOwner(UUID ownerId, UUID accountId, ChangeAccountOwnerRequest changeAccountOwnerRequest) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, account);
-        assertAccountNotClosed(account);
+        account.assertNotClosed();
 
 
         UserEntity newOwner = userEntityRepository.
@@ -89,7 +91,9 @@ public class  AccountService {
     public AccountResponse updateAccountStatus(UUID ownerId, UUID accountId, UpdateAccountStatusRequest request){
         assertAccountOwner(ownerId, accountId);
         Account account = lockAccount(accountId);
-        assertAccountNotClosed(account);
+        account.assertNotClosed();
+        account.assertNotSuspended();
+
 
         if(account.getStatus().equals(request.newAccountStatus())){
             throw new ResourceStateException("New account status must be different from current account status");
@@ -97,7 +101,9 @@ public class  AccountService {
 
         switch (request.newAccountStatus()) {
             case CLOSED -> {
-                if(account.getBalance().signum() > 0){
+                account.assertActive();
+
+                if(account.getBalance().signum() != 0){
                     throw new ResourceStateException("Balance remaining, cannot close account");
                 }
 
@@ -109,10 +115,6 @@ public class  AccountService {
             case FROZEN -> account.setStatus(request.newAccountStatus());
 
             case ACTIVE -> {
-                if(account.getStatus().equals(AccountStatus.SUSPENDED)) {
-                    throw new IllegalStateException("Please contact an administrator for account reactivation");
-                }
-
                 account.setStatus(request.newAccountStatus());
             }
 
@@ -127,7 +129,7 @@ public class  AccountService {
     @Transactional
     public AccountResponse adminUpdateAccountStatus(UUID accountId, UpdateAccountStatusRequest request){
         Account account = lockAccount(accountId);
-        assertAccountNotClosed(account);
+        account.assertNotClosed();
 
         if(account.getStatus().equals(request.newAccountStatus())){
             throw new ResourceStateException("New account status must be different from current account status");
@@ -135,9 +137,13 @@ public class  AccountService {
 
         switch(request.newAccountStatus()){
             case CLOSED -> {
-                if(account.getBalance().signum() > 0){
+                account.assertActive();
+
+                if(account.getBalance().signum() != 0){
                     throw new ResourceStateException("Balance remaining, cannot close account");
                 }
+
+                account.setStatus(request.newAccountStatus());
             }
 
             case SUSPENDED, FROZEN, ACTIVE -> account.setStatus(request.newAccountStatus());
@@ -158,22 +164,6 @@ public class  AccountService {
     public void assertAccountOwner(UUID ownerId, UUID accountId) {
         if(!accountRepository.existsByIdAndAccountOwner_UserId(accountId, ownerId)) {
             throw new AccountNotFoundException(accountId);
-        }
-    }
-
-    public void assertAccountNotClosed(Account account) {
-        if(account.getStatus().equals(AccountStatus.CLOSED)) {
-            throw new ResourceStateException("Account is closed.");
-        }
-    }
-
-    public void assertAccountActive(Account account) {
-        if(account.getStatus().equals(AccountStatus.SUSPENDED)) {
-            throw new ResourceStateException("Please contact an administrator for account reactivation");
-        }
-
-        if(account.getStatus().equals(AccountStatus.FROZEN)){
-            throw new ResourceStateException("Account is frozen, please reactivate your account");
         }
     }
 

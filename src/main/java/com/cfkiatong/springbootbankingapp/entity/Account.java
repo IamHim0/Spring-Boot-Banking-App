@@ -2,6 +2,7 @@ package com.cfkiatong.springbootbankingapp.entity;
 
 import com.cfkiatong.springbootbankingapp.dto.AccountStatus;
 import com.cfkiatong.springbootbankingapp.exception.business.InsufficientBalanceException;
+import com.cfkiatong.springbootbankingapp.exception.business.ResourceStateException;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -66,12 +67,19 @@ public class Account {
     }
 
     public void deposit(BigDecimal amount) {
+        if(status == AccountStatus.SUSPENDED || status == AccountStatus.CLOSED) {
+            throw new ResourceStateException("Account is " + status + " and cannot receive funds");
+        }
         requirePositive(amount);
 
         balance = balance.add(amount);
     }
 
     public void withdraw(BigDecimal amount) {
+        if(status != AccountStatus.ACTIVE) {
+            throw new ResourceStateException("Account is " +  status + " and cannot be withdrawn from");
+        }
+
         requirePositive(amount);
 
         if(balance.compareTo(amount) < 0) {
@@ -84,6 +92,28 @@ public class Account {
     private static void requirePositive(BigDecimal amount) {
         if(amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount must be positive");
+        }
+    }
+
+    public void assertActive(){
+        if(status == AccountStatus.SUSPENDED) {
+            throw new ResourceStateException("Account suspended, please contact an administrator");
+        }
+
+        if(status == AccountStatus.FROZEN) {
+            throw new ResourceStateException("Account is frozen, please reactivate before transacting");
+        }
+    }
+
+    public void assertNotSuspended(){
+        if(status == AccountStatus.SUSPENDED) {
+            throw new ResourceStateException("Account suspended, please contact an administrator");
+        }
+    }
+
+    public void assertNotClosed() {
+        if(status != AccountStatus.CLOSED) {
+            throw new ResourceStateException("Account is closed and cannot be transacted with");
         }
     }
 

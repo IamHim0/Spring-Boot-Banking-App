@@ -62,10 +62,6 @@ public class TransactionService {
             source = accountService.lockAccount(accountId);
         }
 
-        accountService.assertAccountOwner(ownerId, source);
-        accountService.assertAccountNotClosed(source);
-        accountService.assertAccountActive(source);
-
         BigDecimal sourceBalanceBefore = source.getBalance();
 
         BigDecimal targetBalanceBefore = null;
