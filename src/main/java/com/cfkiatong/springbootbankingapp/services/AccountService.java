@@ -1,6 +1,7 @@
 package com.cfkiatong.springbootbankingapp.services;
 
 import com.cfkiatong.springbootbankingapp.dto.AccountStatus;
+import com.cfkiatong.springbootbankingapp.dto.Role;
 import com.cfkiatong.springbootbankingapp.dto.request.UpdateAccountStatusRequest;
 import com.cfkiatong.springbootbankingapp.dto.response.AccountResponse;
 import com.cfkiatong.springbootbankingapp.dto.request.ChangeAccountOwnerRequest;
@@ -14,9 +15,11 @@ import com.cfkiatong.springbootbankingapp.exception.business.ResourceStateExcept
 import com.cfkiatong.springbootbankingapp.exception.business.UserNotFoundException;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.repository.UserEntityRepository;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -48,7 +51,6 @@ public class  AccountService {
     public AccountResponse getAccount(UUID ownerId, UUID accountId) {
         Account account = accountRepository.findById(accountId).orElseThrow(()  -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, account);
-        account.assertNotClosed();
 
 
         return mapper.mapToAccountResponse(account);
@@ -58,7 +60,6 @@ public class  AccountService {
     public BalanceResponse getBalance(UUID ownerId, UUID accountId) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, account);
-        account.assertNotClosed();
 
 
         return mapper.mapToBalanceResponse(account);
@@ -68,7 +69,7 @@ public class  AccountService {
     public AccountResponse changeAccountOwner(UUID ownerId, UUID accountId, ChangeAccountOwnerRequest changeAccountOwnerRequest) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
         assertAccountOwner(ownerId, account);
-        account.assertNotClosed();
+        account.assertActive();
 
 
         UserEntity newOwner = userEntityRepository.
@@ -88,69 +89,21 @@ public class  AccountService {
     }
 
     @Transactional
-    public AccountResponse updateAccountStatus(UUID ownerId, UUID accountId, UpdateAccountStatusRequest request){
+    public AccountResponse updateAccountStatus(UUID ownerId,  UUID accountId, UpdateAccountStatusRequest updateAccountStatusRequest) {
         assertAccountOwner(ownerId, accountId);
         Account account = lockAccount(accountId);
-        account.assertNotClosed();
-        account.assertNotSuspended();
 
-
-        if(account.getStatus().equals(request.newAccountStatus())){
-            throw new ResourceStateException("New account status must be different from current account status");
-        }
-
-        switch (request.newAccountStatus()) {
-            case CLOSED -> {
-                account.assertActive();
-
-                if(account.getBalance().signum() != 0){
-                    throw new ResourceStateException("Balance remaining, cannot close account");
-                }
-
-                account.setStatus(request.newAccountStatus());
-            }
-
-            case SUSPENDED -> throw new ForbiddenException();
-
-            case FROZEN -> account.setStatus(request.newAccountStatus());
-
-            case ACTIVE -> {
-                account.setStatus(request.newAccountStatus());
-            }
-
-            default ->
-                throw new IllegalArgumentException("Unknown account : " + request.newAccountStatus());
-        }
+        account.updateStatus(Role.USER,  updateAccountStatusRequest.newAccountStatus());
 
         return mapper.mapToAccountResponse(account);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public AccountResponse adminUpdateAccountStatus(UUID accountId, UpdateAccountStatusRequest request){
+    @PreAuthorize("hasRole('ADMIN')")
+    public AccountResponse adminUpdateAccountStatus(UUID accountId, UpdateAccountStatusRequest updateAccountStatusRequest) {
         Account account = lockAccount(accountId);
-        account.assertNotClosed();
 
-        if(account.getStatus().equals(request.newAccountStatus())){
-            throw new ResourceStateException("New account status must be different from current account status");
-        }
-
-        switch(request.newAccountStatus()){
-            case CLOSED -> {
-                account.assertActive();
-
-                if(account.getBalance().signum() != 0){
-                    throw new ResourceStateException("Balance remaining, cannot close account");
-                }
-
-                account.setStatus(request.newAccountStatus());
-            }
-
-            case SUSPENDED, FROZEN, ACTIVE -> account.setStatus(request.newAccountStatus());
-
-            default ->
-                throw new IllegalArgumentException("Unknown account status: " + request.newAccountStatus());
-        }
+        account.updateStatus(Role.ADMIN,  updateAccountStatusRequest.newAccountStatus());
 
         return mapper.mapToAccountResponse(account);
     }

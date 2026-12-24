@@ -40,6 +40,7 @@ public class TransactionService {
     public TransactionResponse makeTransaction(UUID ownerId, UUID accountId, TransactionRequest transactionRequest) {
         TransactionType type = transactionRequest.type();
 
+
         Account source;
         Account target = null;
 
@@ -61,6 +62,8 @@ public class TransactionService {
         } else {
             source = accountService.lockAccount(accountId);
         }
+
+        accountService.assertAccountOwner(ownerId, source);
 
         BigDecimal sourceBalanceBefore = source.getBalance();
 

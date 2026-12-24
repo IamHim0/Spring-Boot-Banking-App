@@ -8,8 +8,11 @@ import com.cfkiatong.springbootbankingapp.dto.response.*;
 import com.cfkiatong.springbootbankingapp.repository.AccountRepository;
 import com.cfkiatong.springbootbankingapp.services.AccountService;
 import com.cfkiatong.springbootbankingapp.services.AdminService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
@@ -69,8 +72,8 @@ public class AdminController {
         return ResponseEntity.ok(adminService.updateUserStatus(username, updateUserStatusRequest));
     }
 
-    @PatchMapping("users/{username}/accounts/{accountId}/status")
-    public ResponseEntity<AccountResponse> updateAccountStatus(@PathVariable UUID accountId, @RequestBody UpdateAccountStatusRequest updateAccountStatusRequest) {
+    @PatchMapping("/accounts/{accountId}/status")
+    public ResponseEntity<AccountResponse> updateAccountStatus(@PathVariable UUID accountId, @Valid @RequestBody UpdateAccountStatusRequest updateAccountStatusRequest) {
         return ResponseEntity.ok(accountService.adminUpdateAccountStatus(accountId, updateAccountStatusRequest));
     }
 
